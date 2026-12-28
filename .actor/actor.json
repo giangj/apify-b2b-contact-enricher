@@ -22,6 +22,7 @@
         "type": "array",
         "description": "List of public websites or domains (e.g. \"https://apify.com\" or \"stripe.com\", max 100 per batch run).",
         "editor": "stringList",
+        "prefill": ["https://apify.com"],
         "default": ["https://apify.com"]
       },
       "maxPagesPerDomain": {
@@ -30,12 +31,14 @@
         "description": "Homepage plus prioritized contact, about, team, pricing, careers, and legal pages (1-8).",
         "minimum": 1,
         "maximum": 8,
+        "prefill": 4,
         "default": 4
       },
       "verifyEmailDns": {
         "title": "Verify Email DNS (MX/SPF/DMARC)",
         "type": "boolean",
         "description": "Check live MX records, email provider (Google Workspace, Microsoft 365, Zoho, etc.), SPF, and DMARC.",
+        "prefill": true,
         "default": true
       },
       "maxConcurrency": {
