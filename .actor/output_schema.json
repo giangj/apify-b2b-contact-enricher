@@ -1,0 +1,14 @@
+{
+  "actorOutputSchemaVersion": 1,
+  "title": "B2B Contact & Company Enrichment Output",
+  "description": "Enriched B2B domain contacts, phones, social profiles, DNS MX/SPF/DMARC deliverability, firmographics, and tech/ad-pixel signals stored in the default dataset.",
+  "type": "object",
+  "properties": {
+    "dataset": {
+      "type": "string",
+      "title": "Results Dataset",
+      "description": "Dataset items containing extracted contact details, MX verification, and B2B enrichment signals per domain.",
+      "template": "{{links.apiDefaultDatasetUrl}}/items"
+    }
+  }
+}

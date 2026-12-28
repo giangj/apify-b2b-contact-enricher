@@ -1,0 +1,58 @@
+{
+  "$schema": "https://apify.com/schemas/v1/actor.ide.json",
+  "actorSpecification": 1,
+  "name": "b2b-contact-enricher-mcp",
+  "title": "Website Contact Scraper, Email Extractor & B2B Company Enrichment (MCP + Batch)",
+  "description": "Fast HTTP/Cheerio contact scraper & MCP server: extracts verified-syntax emails (with role classification), phones, booking links, socials, hiring/firmographic signals, 30+ tech & ad-pixel fingerprints, and live DNS MX/SPF/DMARC deliverability. Zero-charge-on-error PPE billing.",
+  "version": "1.0",
+  "buildTag": "latest",
+  "usesStandbyMode": true,
+  "meta": {
+    "templateId": "ts-mcp-empty",
+    "generatedBy": "ai-revenue-engines"
+  },
+  "inputSchema": {
+    "title": "B2B Contact & Company Enrichment Input",
+    "description": "Provide public website URLs or bare domains to extract emails, phones, social profiles, firmographics, ad/tech pixels, and live DNS MX/SPF/DMARC deliverability.",
+    "type": "object",
+    "schemaVersion": 1,
+    "properties": {
+      "urls": {
+        "title": "Target URLs or Domains",
+        "type": "array",
+        "description": "List of public websites or domains (e.g. \"https://apify.com\" or \"stripe.com\", max 100 per batch run).",
+        "editor": "stringList",
+        "default": ["https://apify.com"]
+      },
+      "maxPagesPerDomain": {
+        "title": "Max Pages Per Domain",
+        "type": "integer",
+        "description": "Homepage plus prioritized contact, about, team, pricing, careers, and legal pages (1-8).",
+        "minimum": 1,
+        "maximum": 8,
+        "default": 4
+      },
+      "verifyEmailDns": {
+        "title": "Verify Email DNS (MX/SPF/DMARC)",
+        "type": "boolean",
+        "description": "Check live MX records, email provider (Google Workspace, Microsoft 365, Zoho, etc.), SPF, and DMARC.",
+        "default": true
+      },
+      "maxConcurrency": {
+        "title": "Max Concurrency",
+        "type": "integer",
+        "description": "Maximum domains processed in parallel during batch runs (1-10).",
+        "minimum": 1,
+        "maximum": 10,
+        "default": 5
+      }
+    },
+    "required": ["urls"]
+  },
+  "outputSchema": "./output_schema.json",
+  "storages": {
+    "dataset": "./dataset_schema.json"
+  },
+  "dockerfile": "../Dockerfile",
+  "webServerMcpPath": "/mcp"
+}

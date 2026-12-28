@@ -1,0 +1,42 @@
+{
+  "actorSpecification": 1,
+  "fields": {},
+  "views": {
+    "overview": {
+      "title": "B2B Contact & Enrichment Overview",
+      "transformation": {
+        "fields": [
+          "domain",
+          "companyName",
+          "primaryEmail",
+          "emailCount",
+          "hasMx",
+          "mxProvider",
+          "phones",
+          "linkedin",
+          "isHiring",
+          "techStack",
+          "pagesCrawled",
+          "error"
+        ]
+      },
+      "display": {
+        "component": "table",
+        "properties": {
+          "domain": { "label": "Domain", "format": "text" },
+          "companyName": { "label": "Company", "format": "text" },
+          "primaryEmail": { "label": "Primary Email", "format": "text" },
+          "emailCount": { "label": "Emails", "format": "number" },
+          "hasMx": { "label": "MX OK", "format": "boolean" },
+          "mxProvider": { "label": "Email Provider", "format": "text" },
+          "phones": { "label": "Phones", "format": "array" },
+          "linkedin": { "label": "LinkedIn", "format": "link" },
+          "isHiring": { "label": "Hiring", "format": "boolean" },
+          "techStack": { "label": "Tech & Pixels", "format": "array" },
+          "pagesCrawled": { "label": "Pages", "format": "number" },
+          "error": { "label": "Error", "format": "text" }
+        }
+      }
+    }
+  }
+}
