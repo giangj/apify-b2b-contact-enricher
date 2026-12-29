@@ -176,7 +176,28 @@ function normalizeEmail(raw: string): string | null {
     return isValidCleanEmail(cleaned) ? cleaned : null;
 }
 
-function extractEmailsFromPage(html: string, $: cheerio.CheerioAPI): string[] {
+function extractVisibleText(html: string): string {
+    const clone = cheerio.load(html);
+    clone('script, style, noscript, svg').remove();
+    return clone('body').text();
+}
+
+export function decodeCloudflareEmail(hex: string): string | null {
+    const clean = hex.trim();
+    if (clean.length < 4 || clean.length % 2 !== 0 || !/^[0-9a-fA-F]+$/.test(clean)) {
+        return null;
+    }
+    const key = Number.parseInt(clean.slice(0, 2), 16);
+    if (!Number.isFinite(key)) return null;
+    let out = '';
+    for (let i = 2; i < clean.length; i += 2) {
+        const byte = Number.parseInt(clean.slice(i, i + 2), 16);
+        out += String.fromCharCode(byte ^ key);
+    }
+    return normalizeEmail(out);
+}
+
+function extractEmailsFromPage($: cheerio.CheerioAPI, visibleText: string): string[] {
     const found = new Set<string>();
 
     // 1. Explicit mailto: links
@@ -186,10 +207,21 @@ function extractEmailsFromPage(html: string, $: cheerio.CheerioAPI): string[] {
         if (email) found.add(email);
     });
 
-    // 2. Visible text emails (strip scripts/styles first)
-    const clone = cheerio.load(html);
-    clone('script, style, noscript, svg').remove();
-    const visibleText = clone('body').text();
+    // 2. Cloudflare data-cfemail & email-protection hrefs
+    $('[data-cfemail]').each((_, el) => {
+        const email = decodeCloudflareEmail($(el).attr('data-cfemail') ?? '');
+        if (email) found.add(email);
+    });
+    $('a[href*="/cdn-cgi/l/email-protection#" i]').each((_, el) => {
+        const href = $(el).attr('href') ?? '';
+        const hashIdx = href.indexOf('#');
+        if (hashIdx !== -1) {
+            const email = decodeCloudflareEmail(href.slice(hashIdx + 1));
+            if (email) found.add(email);
+        }
+    });
+
+    // 3. Visible text emails
 
     for (const m of visibleText.matchAll(EMAIL_REGEX)) {
         const email = normalizeEmail(m[0]);
@@ -255,20 +287,20 @@ function normalizePhone(raw: string): string | null {
     const cleaned = raw.replace(/^tel:/i, '').trim().replace(/\s+/g, ' ');
     const digits = cleaned.replace(/\D/g, '');
     if (digits.length < 8 || digits.length > 15) return null;
+    if (/^(\d)\1+$/.test(digits)) return null;
     // Reject obvious ISO dates (e.g. 2026-12-28) and version numbers
     if (/^\d{4}-\d{2}-\d{2}$/.test(cleaned)) return null;
     if (/^(\d{1,3}\.){3}\d{1,3}$/.test(cleaned)) return null;
     return cleaned;
 }
 
-function extractPhones($: cheerio.CheerioAPI): string[] {
+function extractPhones($: cheerio.CheerioAPI, visibleText: string): string[] {
     const phones = new Set<string>();
     $('a[href^="tel:" i]').each((_, el) => {
         const norm = normalizePhone($(el).attr('href') ?? '');
         if (norm) phones.add(norm);
     });
-    const text = $('body').text();
-    for (const m of text.matchAll(PHONE_CANDIDATE_REGEX)) {
+    for (const m of visibleText.matchAll(PHONE_CANDIDATE_REGEX)) {
         const norm = normalizePhone(m[0]);
         if (norm) phones.add(norm);
     }
@@ -397,6 +429,12 @@ function discoverInternalPriorityPages(
         .map(([url]) => url);
 }
 
+function isSocialShareUrl(lowerUrl: string): boolean {
+    return /linkedin\.com\/(?:sharearticle|sharing\/)|(?:twitter\.com|x\.com)\/(?:intent\/|share\b)|facebook\.com\/sharer(?:\.php)?/i.test(
+        lowerUrl,
+    );
+}
+
 function mergeSocialAndBusinessLinks(
     $: cheerio.CheerioAPI,
     baseUrl: string,
@@ -418,14 +456,19 @@ function mergeSocialAndBusinessLinks(
         if (!resolved) return;
         const lower = resolved.toLowerCase();
 
-        // Social links
-        if (!socials.linkedin && lower.includes('linkedin.com/')) socials.linkedin = resolved;
-        else if (!socials.twitter && (lower.includes('twitter.com/') || lower.includes('x.com/'))) socials.twitter = resolved;
-        else if (!socials.facebook && lower.includes('facebook.com/')) socials.facebook = resolved;
-        else if (!socials.instagram && lower.includes('instagram.com/')) socials.instagram = resolved;
-        else if (!socials.youtube && lower.includes('youtube.com/')) socials.youtube = resolved;
-        else if (!socials.tiktok && lower.includes('tiktok.com/')) socials.tiktok = resolved;
-        else if (!socials.github && lower.includes('github.com/')) socials.github = resolved;
+        // Social links (ignore share buttons; prefer /company/ for LinkedIn)
+        if (!isSocialShareUrl(lower)) {
+            if (lower.includes('linkedin.com/')) {
+                if (!socials.linkedin || (!socials.linkedin.toLowerCase().includes('/company/') && lower.includes('/company/'))) {
+                    socials.linkedin = resolved;
+                }
+            } else if (!socials.twitter && (lower.includes('twitter.com/') || lower.includes('x.com/'))) socials.twitter = resolved;
+            else if (!socials.facebook && lower.includes('facebook.com/')) socials.facebook = resolved;
+            else if (!socials.instagram && lower.includes('instagram.com/')) socials.instagram = resolved;
+            else if (!socials.youtube && lower.includes('youtube.com/')) socials.youtube = resolved;
+            else if (!socials.tiktok && lower.includes('tiktok.com/')) socials.tiktok = resolved;
+            else if (!socials.github && lower.includes('github.com/')) socials.github = resolved;
+        }
 
         // Booking & messaging links
         if (/calendly\.com\/|cal\.com\/|meetings\.hubspot\.com\//i.test(lower)) booking.add(resolved);
@@ -478,8 +521,9 @@ export async function enrichDomain(
     const companyName = jsonLd.companyName ?? ogSiteName ?? (pageTitle ? pageTitle.split(/[|–—-]/)[0].trim() : null);
     const description = jsonLd.description ?? (metaDesc ? metaDesc.slice(0, 300) : null);
 
-    const emailSet = new Set<string>(extractEmailsFromPage(homeRes.body, $home));
-    const phoneSet = new Set<string>(extractPhones($home));
+    const homeVisibleText = extractVisibleText(homeRes.body);
+    const emailSet = new Set<string>(extractEmailsFromPage($home, homeVisibleText));
+    const phoneSet = new Set<string>(extractPhones($home, homeVisibleText));
     const bookingSet = new Set<string>();
     const messagingSet = new Set<string>();
     const techSet = new Set<string>(detectTechStack(homeRes.body, homeRes.headers));
@@ -511,8 +555,9 @@ export async function enrichDomain(
             if (!subRes.ok) continue;
             crawledUrls.push(subRes.url);
             const $sub = cheerio.load(subRes.body);
-            for (const e of extractEmailsFromPage(subRes.body, $sub)) emailSet.add(e);
-            for (const p of extractPhones($sub)) phoneSet.add(p);
+            const subVisibleText = extractVisibleText(subRes.body);
+            for (const e of extractEmailsFromPage($sub, subVisibleText)) emailSet.add(e);
+            for (const p of extractPhones($sub, subVisibleText)) phoneSet.add(p);
             for (const t of detectTechStack(subRes.body, subRes.headers)) techSet.add(t);
             mergeSocialAndBusinessLinks($sub, subRes.url, socials, bookingSet, messagingSet, keyUrls);
         } catch {

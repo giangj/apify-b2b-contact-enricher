@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { AddressInfo } from 'node:net';
 import { classifyMxProvider, verifyDomainEmailDns, type DnsResolver } from '../src/dnsVerifier.js';
-import { classifyEmails, enrichDomain } from '../src/enricher.js';
+import { classifyEmails, decodeCloudflareEmail, enrichDomain } from '../src/enricher.js';
 import { createExpressApp } from '../src/mcpServer.js';
 import { assertSafePublicUrl, normalizeTargetUrl, type FetchResponse, type SafeFetcher } from '../src/security.js';
 
@@ -214,6 +214,37 @@ describe('enrichDomain multi-page crawl', () => {
         const res = await enrichDomain('acme.io', { maxPagesPerDomain: 1, verifyEmailDns: false }, { fetcher: tricker, dnsResolver: mockDns });
         expect(res.emails).toEqual(['bob@acme.io']);
         expect(res.dnsChecked).toBe(false);
+    });
+
+    it('decodes Cloudflare data-cfemail, strips script false-positive phones, and skips social share links', async () => {
+        // 'sales@cf.io' XOR 0x2a => 2a 59 4b 46 4f 59 6a 49 4c 04 43 45
+        const cfHex = '2a594b464f596a494c044345';
+        expect(decodeCloudflareEmail(cfHex)).toBe('sales@cf.io');
+
+        const fetcher: SafeFetcher = async (url) =>
+            makeResponse(
+                url,
+                `<html><body>
+                    <script>window.__FAKE_ID__ = "123 456 7890";</script>
+                    <a href="/cdn-cgi/l/email-protection#${cfHex}">Email</a>
+                    <a href="https://www.linkedin.com/sharing/share-offsite/?url=https://cf.io">Share</a>
+                    <a href="https://www.linkedin.com/company/cf-io">LinkedIn</a>
+                    <a href="https://twitter.com/intent/tweet?text=hi">Tweet</a>
+                    <a href="https://x.com/cfio">X</a>
+                    <p>Call 000 000 0000 or +1 415 555 0142</p>
+                </body></html>`,
+            );
+
+        const res = await enrichDomain(
+            'cf.io',
+            { maxPagesPerDomain: 1, verifyEmailDns: false },
+            { fetcher, dnsResolver: mockDns },
+        );
+
+        expect(res.emails).toEqual(['sales@cf.io']);
+        expect(res.phones).toEqual(['+1 415 555 0142']);
+        expect(res.linkedin).toBe('https://www.linkedin.com/company/cf-io');
+        expect(res.socialLinks.twitter).toBe('https://x.com/cfio');
     });
 });
 
