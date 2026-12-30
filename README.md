@@ -1,5 +1,7 @@
 # Website Contact Scraper, Email Extractor & B2B Company Enrichment (MCP + Batch)
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-giangj-apify-b2b-contact-enricher-955b88c0/badge.svg)](https://www.tensorblock.co/mcp/servers/github-giangj-apify-b2b-contact-enricher-955b88c0)
+
 Fast **HTTP + Cheerio** **Contact Scraper**, **Email Extractor**, and **B2B Company Enrichment** Actor with a built-in **Model Context Protocol (MCP)** server. Enrich up to 100 domains per batch run with zero headless browser overhead—plus live **DNS MX / SPF / DMARC** email deliverability verification and 30+ tech-stack & ad-pixel buying signals.
 
 - **Pay-Per-Event (Zero-Charge-on-Error):** `$0.008` per enriched domain (`$8 / 1,000 domains`), `$0.002` per optional DNS MX/SPF/DMARC check. No `actor-start` fee.
