@@ -2,6 +2,7 @@
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-giangj-apify-b2b-contact-enricher-955b88c0/badge.svg)](https://www.tensorblock.co/mcp/servers/github-giangj-apify-b2b-contact-enricher-955b88c0)
 [![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/giangj/apify-b2b-contact-enricher)
+[![giangj/apify-b2b-contact-enricher MCP server](https://glama.ai/mcp/servers/giangj/apify-b2b-contact-enricher/badges/score.svg)](https://glama.ai/mcp/servers/giangj/apify-b2b-contact-enricher)
 
 Fast **HTTP + Cheerio** **Contact Scraper**, **Email Extractor**, and **B2B Company Enrichment** Actor with a built-in **Model Context Protocol (MCP)** server. Enrich up to 100 domains per batch run with zero headless browser overhead—plus live **DNS MX / SPF / DMARC** email deliverability verification and 30+ tech-stack & ad-pixel buying signals.
 
@@ -184,6 +185,13 @@ Built-in SSRF protection blocks `localhost`, `.local`, `.internal`, private IPv4
 
 - Free FinOps Tool: [AI API Cost & Automation ROI Calculator](https://giangj.github.io/ai-stack-calc-web/)
 - Strategy Lab: [giangj/revenue-engine-lab](https://github.com/giangj/revenue-engine-lab)
+
+## Try it on Glama
+
+View this server's listing on [Glama](https://glama.ai/mcp/servers/giangj/apify-b2b-contact-enricher) to:
+
+- browse the server's tools and check its quality score
+- test the server online using [MCP Inspector](https://glama.ai/mcp/inspector)
 
 ## License
 
